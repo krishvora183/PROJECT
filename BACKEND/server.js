@@ -18,7 +18,12 @@ const allowedOrigins = [
   'http://localhost:3000',
   ...(process.env.FRONTEND_URL ? [process.env.FRONTEND_URL] : []),
 ];
-app.use(cors());
+app.use(
+  cors({
+    origin: "https://project-sage-two-41.vercel.app",
+    credentials: true,
+  })
+);
 
 app.use(express.json());
 
