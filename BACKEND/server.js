@@ -7,29 +7,60 @@ const connectDB = require('./config/db');
 // Load environment variables
 dotenv.config();
 
-// Connect to database
-connectDB();
-
 const app = express();
 
 // CORS — allow localhost in dev, deployed frontend in production
+const normalizeOrigin = (url) => (url ? url.replace(/\/+$/, '') : url);
 const allowedOrigins = [
   'http://localhost:5173',
   'http://localhost:3000',
-  ...(process.env.FRONTEND_URL ? [process.env.FRONTEND_URL] : []),
+  'https://project-sage-two-41.vercel.app',
+  ...(process.env.FRONTEND_URL ? [normalizeOrigin(process.env.FRONTEND_URL)] : []),
 ];
+
 app.use(
   cors({
-    origin: "https://project-sage-two-41.vercel.app",
+    origin: (origin, callback) => {
+      if (!origin || allowedOrigins.includes(normalizeOrigin(origin))) {
+        return callback(null, true);
+      }
+      return callback(new Error(`Origin ${origin} not allowed by CORS`));
+    },
     credentials: true,
   })
 );
 
 app.use(express.json());
 
-// Health check
+// Health check (does not crash if DB is temporarily unreachable)
 app.get('/', (req, res) => {
   res.send('Ecommerce API is running...');
+});
+
+app.get('/api/health', async (req, res) => {
+  try {
+    await connectDB();
+    res.json({ status: 'ok', database: 'connected' });
+  } catch (error) {
+    res.status(503).json({
+      status: 'error',
+      database: 'disconnected',
+      message: error.message,
+    });
+  }
+});
+
+// Ensure MongoDB is connected before handling any /api route (essential for Vercel serverless cold starts)
+app.use('/api', async (req, res, next) => {
+  try {
+    await connectDB();
+    next();
+  } catch (error) {
+    console.error('Database connection middleware error:', error.message);
+    res.status(503).json({
+      message: 'Database connection failed. Please check if the MongoDB Atlas cluster is active and reachable.',
+    });
+  }
 });
 
 // Serve uploaded files only in local development
@@ -50,8 +81,11 @@ app.use('/api/upload', require('./routes/uploadRoutes'));
 
 const PORT = process.env.PORT || 5000;
 
-// Only start HTTP server in local dev — Vercel handles requests via serverless functions
-if (process.env.NODE_ENV !== 'production') {
+// Only start HTTP server when run directly in non-serverless environments
+if (!process.env.VERCEL && require.main === module) {
+  connectDB().catch((err) => {
+    console.error('Initial MongoDB connection failed:', err.message);
+  });
   app.listen(PORT, () => {
     console.log(`Server running on port ${PORT}`);
   });

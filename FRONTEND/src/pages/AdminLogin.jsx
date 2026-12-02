@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import api from '../utils/api';
+import api, { getApiErrorMessage } from '../utils/api';
 import './AuthPages.css';
 
 const AdminLogin = ({ onLogin }) => {
@@ -32,7 +32,7 @@ const AdminLogin = ({ onLogin }) => {
         if (onLogin) onLogin(true);
         navigate('/admin/dashboard');
       } catch (error) {
-        setErrors({ email: error.response?.data?.message || 'Login failed' });
+        setErrors({ email: getApiErrorMessage(error, 'Login failed') });
       }
     } else {
       setErrors(newErrors);

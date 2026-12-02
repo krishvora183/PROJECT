@@ -1,6 +1,6 @@
 import axios from 'axios';
 
-const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+const BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:5000').replace(/\/+$/, '');
 
 // Safety check: warn loudly in production if env var is missing
 if (!import.meta.env.VITE_API_URL && import.meta.env.PROD) {
@@ -18,5 +18,15 @@ const api = axios.create({
     'Content-Type': 'application/json',
   },
 });
+
+export const getApiErrorMessage = (error, fallback) => {
+  if (error.response?.data?.message) {
+    return error.response.data.message;
+  }
+  if (!error.response) {
+    return 'Cannot connect to server. Please check if the backend and database are active.';
+  }
+  return fallback;
+};
 
 export default api;

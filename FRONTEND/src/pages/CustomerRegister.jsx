@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import api from '../utils/api';
+import api, { getApiErrorMessage } from '../utils/api';
 import './AuthPages.css';
 
 const CustomerRegister = () => {
@@ -57,7 +57,7 @@ const CustomerRegister = () => {
         navigate('/customer/login');
       } catch (error) {
         setIsLoading(false);
-        setErrors({ email: error.response?.data?.message || 'Registration failed' });
+        setErrors({ email: getApiErrorMessage(error, 'Registration failed') });
       }
     } else {
       setErrors(newErrors);
