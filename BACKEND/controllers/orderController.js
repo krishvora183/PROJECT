@@ -5,18 +5,21 @@ const Product = require('../models/Product');
 // @route   POST /api/orders
 // @access  Private
 const addOrderItems = async (req, res) => {
-  const { orderItems, shippingAddress, paymentMethod, totalPrice } = req.body;
+  const { orderItems, shippingAddress, paymentMethod, totalPrice } = req.body || {};
 
-  if (orderItems && orderItems.length === 0) {
-    res.status(400).json({ message: 'No order items' });
-    return;
-  } else {
+  if (!orderItems || orderItems.length === 0) {
+    return res.status(400).json({ message: 'No order items' });
+  }
+
+  try {
     // Deduct stock immediately upon confirmed payment or confirmed COD order
     for (const item of orderItems) {
+      if (!item.product) {
+        return res.status(400).json({ message: `Missing product ID for ${item.name || 'order item'}` });
+      }
       const product = await Product.findById(item.product);
       if (product) {
-        product.countInStock = product.countInStock - item.qty;
-        if (product.countInStock < 0) product.countInStock = 0; // prevent negative stock
+        product.countInStock = Math.max(0, product.countInStock - item.qty);
         await product.save();
       }
     }
@@ -28,11 +31,14 @@ const addOrderItems = async (req, res) => {
       paymentMethod,
       totalPrice,
       isPaid: req.body.isPaid || false,
-      paymentResult: req.body.paymentResult
+      paidAt: req.body.isPaid ? Date.now() : undefined,
+      paymentResult: req.body.paymentResult,
     });
 
     const createdOrder = await order.save();
     res.status(201).json(createdOrder);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
   }
 };
 

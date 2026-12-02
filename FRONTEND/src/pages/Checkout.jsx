@@ -6,14 +6,22 @@ import './Checkout.css';
 const Checkout = () => {
   const navigate = useNavigate();
   const { cartItems, getCartTotal } = useCart();
+  const storedUser = (() => {
+    try {
+      return JSON.parse(localStorage.getItem('userInfo')) || {};
+    } catch {
+      return {};
+    }
+  })();
+
   const [formData, setFormData] = useState({
-    fullName: '',
-    email: '',
+    fullName: storedUser.name || '',
+    email: storedUser.email || '',
     phone: '',
     address: '',
     city: '',
     zipCode: '',
-    paymentMethod: 'card'
+    paymentMethod: 'cod'
   });
   const [errors, setErrors] = useState({});
 
@@ -62,6 +70,22 @@ const Checkout = () => {
       setErrors(newErrors);
     }
   };
+
+  if (cartItems.length === 0) {
+    return (
+      <div className="checkout-page">
+        <div className="container">
+          <h1>Checkout</h1>
+          <div className="card" style={{ padding: '32px', textAlign: 'center' }}>
+            <p style={{ marginBottom: '16px' }}>Your cart is empty. Add products before checking out.</p>
+            <button onClick={() => navigate('/customer/products')} className="btn btn-primary">
+              Browse Products
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="checkout-page">

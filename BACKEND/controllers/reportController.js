@@ -1,6 +1,7 @@
 const Order = require('../models/Order');
 const Product = require('../models/Product');
 const User = require('../models/User');
+const Complaint = require('../models/Complaint');
 
 // @desc    Get dashboard summary statistics
 // @route   GET /api/reports/dashboard
@@ -17,8 +18,8 @@ const getDashboardStats = async (req, res) => {
     // Active Users (count all users who are not admins)
     const activeUsers = await User.countDocuments({ role: 'customer' });
     
-    // Fake pending complaints for now since there's no active complaint tracking schema yet
-    const pendingComplaints = 0; 
+    // Count open complaints
+    const pendingComplaints = await Complaint.countDocuments({ status: 'Open' });
     
     // Recent Orders (last 5)
     const recentOrdersDb = await Order.find({}).sort({ createdAt: -1 }).limit(5).populate('user', 'name');

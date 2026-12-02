@@ -30,7 +30,7 @@ const AdminUsers = () => {
             name: u.name,
             email: u.email,
             phone: 'Not provided',
-            status: u.role === 'admin' ? 'Active' : 'Pending',
+            status: u.role === 'admin' ? 'Admin' : 'Active',
             joined: new Date(u.createdAt).toLocaleDateString()
         }));
 

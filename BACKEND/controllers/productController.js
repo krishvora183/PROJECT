@@ -33,13 +33,17 @@ const getProductById = async (req, res) => {
 // @access  Private/Admin
 const createProduct = async (req, res) => {
   try {
+    const { name, price, description, image, category, countInStock, barcode, features, specifications } = req.body || {};
     const product = new Product({
-      name: 'Sample name',
-      price: 0,
-      description: 'Sample description',
-      image: '/images/sample.jpg',
-      category: 'Sample category',
-      countInStock: 0,
+      name: name || 'Sample name',
+      price: price !== undefined ? price : 0,
+      description: description || 'Sample description',
+      image: image || '/images/sample.jpg',
+      category: category || 'Sample category',
+      countInStock: countInStock !== undefined ? countInStock : 0,
+      barcode: barcode || '',
+      features: features || [],
+      specifications: specifications || {},
     });
     const createdProduct = await product.save();
     res.status(201).json(createdProduct);
@@ -52,17 +56,20 @@ const createProduct = async (req, res) => {
 // @route   PUT /api/products/:id
 // @access  Private/Admin
 const updateProduct = async (req, res) => {
-  const { name, price, description, image, category, countInStock } = req.body;
+  const { name, price, description, image, category, countInStock, barcode, features, specifications } = req.body || {};
 
   try {
     const product = await Product.findById(req.params.id);
     if (product) {
-      product.name = name || product.name;
-      product.price = price || product.price;
-      product.description = description || product.description;
-      product.image = image || product.image;
-      product.category = category || product.category;
-      product.countInStock = countInStock || product.countInStock;
+      product.name = name !== undefined ? name : product.name;
+      product.price = price !== undefined ? price : product.price;
+      product.description = description !== undefined ? description : product.description;
+      product.image = image !== undefined ? image : product.image;
+      product.category = category !== undefined ? category : product.category;
+      product.countInStock = countInStock !== undefined ? countInStock : product.countInStock;
+      product.barcode = barcode !== undefined ? barcode : product.barcode;
+      product.features = features !== undefined ? features : product.features;
+      product.specifications = specifications !== undefined ? specifications : product.specifications;
 
       const updatedProduct = await product.save();
       res.json(updatedProduct);

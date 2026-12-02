@@ -78,6 +78,7 @@ app.use('/api/complaints', require('./routes/complaintRoutes'));
 app.use('/api/payment', require('./routes/paymentRoutes'));
 app.use('/api/reports', require('./routes/reportRoutes'));
 app.use('/api/upload', require('./routes/uploadRoutes'));
+app.use('/api/seed', require('./routes/seedRoutes'));
 
 const PORT = process.env.PORT || 5000;
 

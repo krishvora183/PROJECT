@@ -10,10 +10,10 @@ const connectDB = require('./config/db');
 const User = require('./models/User');
 
 dotenv.config();
-connectDB();
 
 const createAdmin = async () => {
   try {
+    await connectDB();
     const adminEmail = 'admin@electricalstore.com';
     const adminPassword = 'Admin@1234';
 

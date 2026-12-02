@@ -23,9 +23,24 @@ import AdminComplaints from './pages/AdminComplaints';
 import AdminReports from './pages/AdminReports';
 import './styles/global.css';
 
+function getStoredAuth() {
+  try {
+    const raw = localStorage.getItem('userInfo');
+    if (!raw) return { isLoggedIn: false, isAdmin: false };
+    const parsed = JSON.parse(raw);
+    return {
+      isLoggedIn: Boolean(parsed?.token),
+      isAdmin: parsed?.role === 'admin',
+    };
+  } catch {
+    return { isLoggedIn: false, isAdmin: false };
+  }
+}
+
 function App() {
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
-  const [isAdmin, setIsAdmin] = useState(false);
+  const initialAuth = getStoredAuth();
+  const [isLoggedIn, setIsLoggedIn] = useState(initialAuth.isLoggedIn);
+  const [isAdmin, setIsAdmin] = useState(initialAuth.isAdmin);
 
   const handleLogin = (admin = false) => {
     setIsLoggedIn(true);
@@ -33,6 +48,7 @@ function App() {
   };
 
   const handleLogout = () => {
+    localStorage.removeItem('userInfo');
     setIsLoggedIn(false);
     setIsAdmin(false);
   };

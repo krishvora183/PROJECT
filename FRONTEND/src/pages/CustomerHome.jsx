@@ -1,58 +1,74 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../utils/api';
+import { useCart } from '../context/CartContext';
 import './CustomerHome.css';
 import './AdminProducts.css'; // Utilizing the bulletproof grid modal layout
 
 const CustomerHome = () => {
   const userInfo = JSON.parse(localStorage.getItem('userInfo')) || {};
   const firstName = userInfo.name ? userInfo.name.split(' ')[0] : 'Customer';
+  const { getCartItemsCount } = useCart();
+  const cartCount = getCartItemsCount();
 
   const [stats, setStats] = useState([
     { label: 'Total Orders', value: '0', icon: '📦' },
     { label: 'Active Services', value: '0', icon: '🔧' },
     { label: 'Pending Complaints', value: '0', icon: '📝' },
-    { label: 'Wishlist Items', value: '0', icon: '❤️' }
+    { label: 'Cart Items', value: String(cartCount), icon: '🛒' }
   ]);
 
   const [recentOrders, setRecentOrders] = useState([]);
 
   useEffect(() => {
-    const fetchMyOrders = async () => {
-      try {
-        const userInfo = JSON.parse(localStorage.getItem('userInfo'));
-        if (!userInfo || !userInfo.token) return;
+    setStats(prev => prev.map(s => (s.label === 'Cart Items' ? { ...s, value: String(cartCount) } : s)));
+  }, [cartCount]);
 
-        const config = { headers: { Authorization: `Bearer ${userInfo.token}` } };
-        const { data } = await api.get('/api/orders/myorders', config);
-        
-        // Update stats
-        setStats(prev => [
-            { ...prev[0], value: data.length.toString() },
-            ...prev.slice(1)
+  useEffect(() => {
+    const fetchCustomerOverview = async () => {
+      try {
+        const storedUser = JSON.parse(localStorage.getItem('userInfo'));
+        if (!storedUser || !storedUser.token) return;
+
+        const config = { headers: { Authorization: `Bearer ${storedUser.token}` } };
+        const [ordersRes, servicesRes, complaintsRes] = await Promise.all([
+          api.get('/api/orders/myorders', config),
+          api.get('/api/services/myrequests', config).catch(() => ({ data: [] })),
+          api.get('/api/complaints/mycomplaints', config).catch(() => ({ data: [] })),
+        ]);
+
+        const ordersData = ordersRes.data || [];
+        const activeServices = (servicesRes.data || []).filter(s => s.status !== 'Completed').length;
+        const pendingComplaints = (complaintsRes.data || []).filter(c => c.status === 'Open').length;
+
+        setStats([
+          { label: 'Total Orders', value: String(ordersData.length), icon: '📦' },
+          { label: 'Active Services', value: String(activeServices), icon: '🔧' },
+          { label: 'Pending Complaints', value: String(pendingComplaints), icon: '📝' },
+          { label: 'Cart Items', value: String(cartCount), icon: '🛒' }
         ]);
 
         // Map recent orders (sort by date descending, take top 5)
-        const sortedData = data.sort((a,b) => new Date(b.createdAt) - new Date(a.createdAt)).slice(0, 5);
+        const sortedData = [...ordersData].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)).slice(0, 5);
         
         const mappedOrders = sortedData.map(order => ({
-            id: order._id.toString().substring(0,8),
-            product: order.orderItems[0]?.name || 'Multiple Items',
-            quantity: order.orderItems.reduce((acc, item) => acc + item.qty, 0),
-            amount: order.totalPrice.toFixed(2),
-            status: order.isDelivered ? 'Delivered' : (order.isPaid ? 'Processing' : 'Pending'),
-            date: new Date(order.createdAt).toLocaleDateString(),
-            address: order.shippingAddress ? `${order.shippingAddress.address}, ${order.shippingAddress.city}` : 'Default Address',
-            paymentMethod: order.paymentMethod || 'Online'
+          id: order._id.toString().substring(0, 8),
+          product: order.orderItems[0]?.name || 'Multiple Items',
+          quantity: order.orderItems.reduce((acc, item) => acc + item.qty, 0),
+          amount: order.totalPrice.toFixed(2),
+          status: order.isDelivered ? 'Delivered' : (order.isPaid ? 'Processing' : 'Pending'),
+          date: new Date(order.createdAt).toLocaleDateString(),
+          address: order.shippingAddress ? `${order.shippingAddress.address}, ${order.shippingAddress.city}` : 'Default Address',
+          paymentMethod: order.paymentMethod || 'Online'
         }));
 
         setRecentOrders(mappedOrders);
       } catch (error) {
-        console.error('Failed to fetch user orders', error);
+        console.error('Failed to fetch customer overview', error);
       }
     };
 
-    fetchMyOrders();
+    fetchCustomerOverview();
   }, []);
 
   const [selectedOrder, setSelectedOrder] = useState(null);
@@ -96,7 +112,7 @@ const CustomerHome = () => {
             <Link to="/customer/cart" className="action-card card">
               <span className="action-icon">🛒</span>
               <h3>View Cart</h3>
-              <p>3 items waiting</p>
+              <p>{cartCount} {cartCount === 1 ? 'item' : 'items'} waiting</p>
             </Link>
             <Link to="/customer/service-request" className="action-card card">
               <span className="action-icon">🔧</span>
@@ -114,7 +130,12 @@ const CustomerHome = () => {
         <div className="recent-orders">
           <h2>Recent Orders</h2>
           <div className="orders-list">
-            {recentOrders.map((order) => (
+            {recentOrders.length === 0 ? (
+              <div className="card" style={{ padding: '24px', textAlign: 'center' }}>
+                <p style={{ marginBottom: '12px' }}>No orders placed yet.</p>
+                <Link to="/customer/products" className="btn btn-primary">Browse Products</Link>
+              </div>
+            ) : recentOrders.map((order) => (
               <div 
                 key={order.id} 
                 className="order-item card"

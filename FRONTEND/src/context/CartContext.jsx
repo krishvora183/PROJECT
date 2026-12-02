@@ -31,21 +31,26 @@ export const CartProvider = ({ children }) => {
     localStorage.setItem('shivElectricals_cart', JSON.stringify(cartItems));
   }, [cartItems]);
 
+  const getProductId = (product) => product?.id || product?._id;
+
   const addToCart = (product, quantity = 1) => {
+    const productId = getProductId(product);
+    if (!productId) return;
+
     setCartItems(prevItems => {
-      const existingItem = prevItems.find(item => item.id === product.id);
+      const existingItem = prevItems.find(item => item.id === productId);
       
       if (existingItem) {
         // If item already exists, increase quantity
         return prevItems.map(item =>
-          item.id === product.id
+          item.id === productId
             ? { ...item, quantity: item.quantity + quantity }
             : item
         );
       } else {
         // If new item, add to cart
         return [...prevItems, {
-          id: product.id,
+          id: productId,
           name: product.name,
           price: product.price,
           image: product.image,
